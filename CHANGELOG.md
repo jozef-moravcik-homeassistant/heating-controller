@@ -5,6 +5,18 @@
 
 Home Assistant integration for controlling heating systems with heat pump, accumulation tanks (ACC) and domestic hot water (DHW).
 
+## v1.02.07
+### Fixes:
+- A running heat source is no longer switched off and on again when Home Assistant restarts.
+- After a restart, heating that was in progress continues, also when the temperature is within the hysteresis band. This applies only if the heat pump command was on before the restart and the heating operating mode has not changed.
+- If the heat source has to be switched off right after a restart, the ACC input valves are closed after the configured delay, not immediately.
+### Changed behavior:
+- After a start of Home Assistant, these sensors are "unknown" until the controller makes its first decision (they used to show "off" and the minimum temperature). **Automations that use these sensors must handle the state "unknown" (and "unavailable"), for example with a condition that ignores it:**
+  - sensor.heating_controller_controll_command_on_off
+  - sensor.heating_controller_controll_command_temperature
+  - sensor.heating_controller_controll_command_hp_on_off
+  - sensor.heating_controller_controll_command_hp_temperature
+
 ## v1.02.06
 ### Fixes:
 - The display of two integer number entities number.heating_controller_dhw_target_temperature and number.heating_controller_acc_target_temperature has changed, the decimal number is no longer displayed.

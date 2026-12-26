@@ -67,7 +67,7 @@ async def async_setup_entry(
             name = "TC - ON/OFF",
             translations = translations,
             icon = "mdi:check-circle",
-            default_value = STATE_OFF,
+            default_value = None,    # unknown, kým controller nerozhodne
             enabled_by_default = True,
         ),
         SensorEntityDefinition(
@@ -77,7 +77,7 @@ async def async_setup_entry(
             name = "TC - Temperature",
             translations = translations,
             icon = "mdi:thermometer-water",
-            default_value = MIN_TEMPERATURE_LIMIT,
+            default_value = None,    # unknown, kým controller nerozhodne
             enabled_by_default = True,
         ),
         SensorEntityDefinition(
@@ -87,7 +87,7 @@ async def async_setup_entry(
             name = "TC - ON/OFF",
             translations = translations,
             icon = "mdi:check-circle",
-            default_value = STATE_OFF,
+            default_value = None,    # unknown, kým controller nerozhodne
             enabled_by_default = True,
         ),
         SensorEntityDefinition(
@@ -97,7 +97,7 @@ async def async_setup_entry(
             name = "TC - Temperature",
             translations = translations,
             icon = "mdi:thermometer-water",
-            default_value = MIN_TEMPERATURE_LIMIT,
+            default_value = None,    # unknown, kým controller nerozhodne
             enabled_by_default = True,
         ),
         SensorEntityDefinition(

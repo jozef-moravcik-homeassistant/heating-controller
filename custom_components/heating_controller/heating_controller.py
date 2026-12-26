@@ -18,6 +18,7 @@ import time
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
 #from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.const import STATE_ON, STATE_OFF, STATE_UNKNOWN, STATE_UNAVAILABLE, STATE_OK, STATE_PROBLEM
 from .const import *
@@ -131,6 +132,11 @@ class Heating_Controller_Instance:
         self.heating_operating_mode_pdhw_dhw_acc_init_flag2 = 0
         self.pdhw_blocker = False
         self.current_operating_mode = CURRENT_OPERATING_MODE_IDLE
+
+        # Stav regulácie uložený pre pokračovanie po reštarte HA
+        self._runtime_store = None
+        self._runtime_state_loaded = False
+        self._runtime_state_saved = None
 
         self.min_acc_temperature_for_heating_limit_broken = False
 
@@ -246,6 +252,8 @@ class Heating_Controller_Instance:
             except Exception as e:
                 LOGGER.error(f"Failed to load entities created by this integration. Error details: {e}")
                 return
+
+            await self._restore_runtime_state()
 
         # Get EXTERNAL ENTITIES states (External Entities defined by user in the configuration of this integration)
 
@@ -1409,6 +1417,7 @@ class Heating_Controller_Instance:
             # Uložiť aktuálny stav pre porovnanie v ďalšom cykle
             self._previous_controll_command_on_off = self.controll_command_on_off
             self._previous_controll_command_hp_on_off = self.controll_command_hp_on_off
+            await self._save_runtime_state()
 
             # ZATIAL NEDOKONCENE, OVLADA TO LEN TEPELNE CERPADLO
             if (self.controll_command_hp_on_off):
@@ -1927,6 +1936,47 @@ class Heating_Controller_Instance:
 # ******************************************************************************************
 # ************************ Pomocné metódy **************************************************
 # ******************************************************************************************
+
+    async def _restore_runtime_state(self) -> None:
+        """
+        Po reštarte HA obnoví rozbehnutý ohrev (len raz, v prvom cykle).
+        Ak zdroj pred reštartom nemal príkaz bežať, alebo sa zmenil režim, nič sa neobnovuje.
+        """
+        if self._runtime_state_loaded:
+            return
+        self._runtime_state_loaded = True
+        try:
+            self._runtime_store = Store(self.hass, 1, f"{DOMAIN}.{self._entry_id}")
+            data = await self._runtime_store.async_load()
+            if not isinstance(data, dict):
+                return
+            self._runtime_state_saved = data
+            if data.get("hp_command") != 1 or data.get("operating_mode") != self.heating_operating_mode:
+                return
+            self.heating_operating_mode_previous = self.heating_operating_mode
+            self.heating_source_auto_on_off = True
+            self.pdhw_blocker = data.get("pdhw_blocker") is True
+            # Ak sa má zdroj hneď vypnúť, ventily sa zatvoria až po nastavenom oneskorení
+            self._previous_controll_command_on_off = 1
+            self._previous_controll_command_hp_on_off = 1
+            LOGGER.info("Running heating restored after restart")
+        except Exception as e:
+            LOGGER.warning(f"Runtime state could not be restored: {e}")
+
+    async def _save_runtime_state(self) -> None:
+        """Uloží stav regulácie, ale len keď sa zmenil."""
+        data = {
+            "operating_mode": self.heating_operating_mode,
+            "hp_command": self.controll_command_hp_on_off,
+            "pdhw_blocker": self.pdhw_blocker,
+        }
+        if self._runtime_store is None or data == self._runtime_state_saved:
+            return
+        try:
+            await self._runtime_store.async_save(data)
+            self._runtime_state_saved = data
+        except Exception as e:
+            LOGGER.warning(f"Runtime state could not be saved: {e}")
 
     # prepne sa na ohrev TUV
     async def switch_to_dhw(self):
