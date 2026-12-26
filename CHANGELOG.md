@@ -5,6 +5,10 @@
 
 Home Assistant integration for controlling heating systems with heat pump, accumulation tanks (ACC) and domestic hot water (DHW).
 
+## v1.02.08
+### Maintenance:
+- The HACS validation now runs without exceptions. The integration works the same as v1.02.07.
+
 ## v1.02.07
 ### Fixes:
 - A running heat source is no longer switched off and on again when Home Assistant restarts.
